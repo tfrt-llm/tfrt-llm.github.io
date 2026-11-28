@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Training-Free Reinforcement Learning Transfer Across LLMs</title>
+  <meta name="description" content="TFRT synthesizes a target task vector from the source model's RL-induced behavior shifts with a single gradient evaluation.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <link rel="stylesheet" href="website/css/index.css">
+
+  <!-- MathJax -->
+  <script>
+    MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] }
+    };
+  </script>
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <style>
+    /* The template's "* { font-weight: 400 }" flattens <b>/<strong>; restore them */
+    b, strong, b span, strong span { font-weight: 700 !important; }
+    /* Keep button labels white on the dark buttons */
+    .button.is-dark, .button.is-dark span, .button.is-dark .icon { color: #f5f5f5 !important; }
+    .ours {
+      font-weight: bold;
+      color: #2f7d32;
+    }
+    .figure-caption { font-size: 1rem; }
+    table.result-table { width: 100%; border-collapse: collapse; font-size: 0.98em; }
+    table.result-table th, table.result-table td { padding: 6px 8px; text-align: center; }
+    table.result-table thead th { border-bottom: 2px solid #363636; }
+    table.result-table tbody tr td:first-child { text-align: left; }
+    /* Horizontal rules matching the \midrule positions in the paper */
+    table.result-table .rule-below td { border-bottom: 1px solid #8a8a8a; }
+    table.result-table .rule-above td { border-top: 1px solid #8a8a8a; }
+    table.result-table .ours-row { background-color: #E7F3E1; }
+    table.result-table .ref-row td { color: #8a8a8a; }
+    table.result-table .setting-row td { text-align: center !important; font-style: italic; background: #f0f0f0; }
+    table.result-table .rr { color: #555; font-size: 0.92em; }
+    .imp { color: #128a6a; font-weight: bold; }
+    .best { font-weight: bold; }
+    .second { text-decoration: underline; }
+    .section { padding-top: 1.5rem; }
+    .finding { text-align:justify; color:rgb(31, 30, 30); background:#f5f5f5; padding:15px; border-radius:8px; margin-top:1em; }
+  </style>
+</head>
+
+<body>
+
+  <!-- Title / Hero -->
+  <section class="hero">
+    <div class="hero-body">
+      <div class="container is-max-desktop">
+        <div class="columns is-centered">
+          <div class="column has-text-centered">
+
+            <h1 class="title is-1 publication-title is-bold" style="margin-right: 30px; margin-left: 30px;">
+              Training-Free Reinforcement Learning Transfer Across LLMs
+            </h1>
+
+            <!-- Authors -->
+            <div class="is-size-5 publication-authors">
+              <span class="author-block">
+                <a href="https://yu-fangxu.github.io/">Fangxu Yu</a><sup>1</sup>,
+              </span>
+              <span class="author-block">
+                <a href="https://zinanlin.me/">Zinan Lin</a><sup>2</sup>,
+              </span>
+              <span class="author-block">
+                <a href="https://xiaodongagi.github.io/">Xiaodong Liu</a><sup>2</sup>,
+              </span>
+              <span class="author-block">
+                <a href="https://weijia-xu.github.io/">Weijia Xu</a><sup>2</sup>,
+              </span>
+              <span class="author-block">
+                <a href="https://www.microsoft.com/en-us/research/people/michaelxu/">Michael Xu</a><sup>2</sup>,
+              </span><br>
+              <span class="author-block">
+                <a href="https://siruo2.notion.site/">Siru Ouyang</a><sup>3</sup>,
+              </span>
+              <span class="author-block">
+                <a href="https://tianyizhou.github.io/">Tianyi Zhou</a><sup>4</sup>,
+              </span>
+              <span class="author-block">
+                <a href="https://www.microsoft.com/en-us/research/people/jfgao/">Jianfeng Gao</a><sup>2</sup>
+              </span>
+            </div>
+            <div class="is-size-5 publication-authors" style="margin-top:1em;">
+              <span class="author-block"><sup>1</sup>University of Maryland, College Park,</span>
+              <span class="author-block"><sup>2</sup>Microsoft Research,</span>
+              <span class="author-block"><sup>3</sup>UIUC,</span>
+              <span class="author-block"><sup>4</sup>MBZUAI</span>
+            </div>
+
+            <!-- Links (TODO: fill in the arXiv and GitHub URLs) -->
+            <div class="column has-text-centered" style="margin-top:1.5em;">
+              <span class="link-block">
+                <a href="#" class="external-link button is-normal is-rounded is-dark" target="_blank">
+                  <span class="icon"><i class="ai ai-arxiv"></i></span>
+                  <span>Paper</span>
+                </a>&nbsp;&nbsp;
+              </span>
+              <span class="link-block">
+                <a href="#" class="external-link button is-normal is-rounded is-dark" role="button" target="_blank">
+                  <span class="icon"><i class="fab fa-github"></i></span>
+                  <span>Code</span>
+                </a>
+              </span>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Overview -->
+  <section class="section" id="overview" style="padding-top:1.5rem;">
+    <div class="container" style="max-width: 80%; margin: 0 auto;">
+      <h2 class="title is-3" style="text-align:center; margin-bottom:1rem; font-size: 2.3em;">Overview</h2>
+      <br>
+      <div class="content has-text-justified" style="max-width: 95%; font-size: 1.2em; margin: 0 auto; line-height: 1.55;">
+        <p style="text-align:justify; color:rgb(31, 30, 30);">
+          Reinforcement learning (RL) improves the reasoning of large language models, but repeating RL post-training for every
+          new model scale is expensive. We introduce <b><span class="ours">Training-Free Reinforcement Learning Transfer (TFRT)</span></b>,
+          which transfers an RL-trained capability from a small source model to an independently pre-trained target model
+          <b>without any target-side training</b>. <span class="ours">TFRT</span> measures the source's <b>RL-induced behavior shifts</b>
+          on the target's own responses, computes an update direction with <b>a single gradient evaluation</b> of the target,
+          and calibrates its layer-wise magnitude using the source's realized update. Adding the scaled task vector to the target
+          base model yields a standalone model with no extra inference overhead.
+        </p>
+        <p style="text-align:justify; color:rgb(31, 30, 30);">
+          On four math reasoning and three code generation benchmarks, our main findings are threefold:
+          <b>(i) Recovering most of the gains of direct RL.</b> In the Qwen3-4B&rarr;8B setting, <span class="ours">TFRT</span> raises
+          average math accuracy from 17.3 to 44.1, <b>recovering 91.1% of the gains of direct RL</b>, compared with 23.6% for
+          Theseus and 13.3% for BiCo.
+          <b>(ii) Composable, cross-family, and scalable.</b> Task vectors synthesized from math and code experts compose in the
+          target parameter space, and the same procedure transfers to <b>OLMo-3-7B</b> (+9.3 points) and to the
+          <b>Qwen3-30B-A3B MoE</b> model (+29.3 points).
+          <b>(iii) Data efficient.</b> An anchor set of only <b>16 prompts</b> reaches accuracy within 0.5 points of 256 prompts.
+        </p>
+      </div>
+
+      <div class="columns is-centered has-text-centered">
+        <div class="column">
+          <figure class="table-figure">
+            <img class="figure-image" src="website/img/method_compare.png" alt="Knowledge distillation, task vector transfer, and TFRT."
+                 style="max-width: 100%; text-align:center; margin-bottom:1rem;"/>
+            <figcaption class="figure-caption" style="font-style: normal;">
+              <b>Figure 1.</b> Comparison of (a) knowledge distillation, (b) task vector transfer, and (c) <span class="ours">TFRT</span>.
+              Knowledge distillation trains the target iteratively and task vector transfer maps source parameter updates into
+              the target space, whereas <span class="ours">TFRT</span> synthesizes the target task vector directly from the
+              source's RL-induced behavior shifts.
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pilot study -->
+  <section class="section" id="pilot" style="padding-top:1.5rem;">
+    <div class="container" style="max-width: 80%; margin: 0 auto;">
+      <h2 class="title is-3" style="text-align:center; margin-bottom: 2rem; font-size: 2.3em;">What Does RL Share Across Scales?</h2>
+      <div class="columns is-vcentered">
+        <div class="column is-7">
+          <div class="content has-text-justified" style="font-size: 1.2em; line-height: 1.55;">
+            <p style="text-align:justify; color:rgb(31, 30, 30);">
+              We train Qwen3-0.6B and Qwen3-1.7B with an identical GRPO recipe and measure, for every token, the
+              <b>log-likelihood shift</b> between each model's post-RL and pre-RL checkpoints:
+            </p>
+            <p style="text-align:center;">
+              $\delta_t = \log p_{\theta^{\mathrm{RL}}}(y_t \mid y_{&lt;t}, x) - \log p_{\theta^{\mathrm{Base}}}(y_t \mid y_{&lt;t}, x)$
+            </p>
+            <p style="text-align:justify; color:rgb(31, 30, 30);">
+              On external reasoning traces from OpenR1-Math-220K that neither model generated, the shifts of the two scales are
+              <b>strongly linearly related (slope 0.84)</b>. Although RL updates two different parameter spaces, it induces related
+              token-level behavior changes, which makes $\delta_t$ a natural, coordinate-free bridge for cross-model transfer.
+            </p>
+          </div>
+        </div>
+        <div class="column is-5 has-text-centered">
+          <figure class="table-figure">
+            <img class="figure-image" src="website/img/pilot.png" alt="Token-level behavior shifts of 0.6B and 1.7B are linearly correlated."
+                 style="max-width: 100%;"/>
+            <figcaption class="figure-caption" style="font-style: normal;">
+              <b>Figure 2.</b> RL induces strongly correlated per-token log-likelihood shifts across model scales.
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Method -->
+  <section class="section" id="method" style="padding-top:1.5rem;">
+    <div class="container" style="max-width: 80%; margin: 0 auto;">
+      <h2 class="title is-3" style="text-align:center; margin-bottom: 2rem; font-size: 2.3em;">Method</h2>
+      <div class="columns is-vcentered">
+        <div class="column is-8">
+          <div class="content has-text-justified" style="font-size: 1.2em; line-height: 1.55;">
+            <p style="text-align:justify; color:rgb(31, 30, 30);">
+              Given a source pair $(\theta_S^{\mathrm{Base}}, \theta_S^{\mathrm{RL}})$ and a target base model $\theta_T^{\mathrm{Base}}$
+              of a different scale, <span class="ours">TFRT</span> synthesizes a target task vector $\tau_T$ such that
+              $\theta_T^{\mathrm{Base}} + \tau_T$ emulates running the same RL recipe on the target.
+            </p>
+          </div>
+        </div>
+        <div class="column is-4 has-text-centered">
+          <img class="figure-image" src="website/img/concept.png" alt="RL trajectory versus a synthesized task vector." style="max-width: 100%;"/>
+          <p class="figure-caption" style="font-style: normal;"><b>Figure 3.</b> A synthesized task vector approximates the expensive RL trajectory.</p>
+        </div>
+      </div>
+      <div class="content has-text-justified" style="max-width: 95%; font-size: 1.2em; margin: 0 auto; line-height: 1.55;">
+        <div style="margin-left: 1em;">
+          <p style="text-align:justify; color:rgb(31, 30, 30); margin-bottom: 0.8em;">
+            <b>(i) Behavior shift alignment.</b> The target generates responses $y$ on an anchor dataset, and the source pair scores
+            them to obtain the behavior shift $\delta^S_t$. We ask the synthesized weights to reproduce this shift on every
+            token and linearize the target around $\theta_T^{\mathrm{Base}}$, which turns transfer into a least-squares problem:
+          </p>
+          <p style="text-align:center;">
+            $\mathcal{L}(\tau_T) = \sum_{t=1}^{N} \big( \tau_T^{\top} \nabla_\theta \log p_{\theta_T^{\mathrm{Base}}}(y_t \mid y_{&lt;t}, x) - \delta^S_t \big)^2$
+          </p>
+          <p style="text-align:justify; color:rgb(31, 30, 30); margin-bottom: 0.8em;">
+            <b>(ii) Update direction from a single target gradient.</b> The negative gradient of $\mathcal{L}$ at $\tau_T = 0$ is the
+            gradient of the $\delta^S$-weighted log-likelihood, obtained with <b>one backward pass</b> on the target:
+          </p>
+          <p style="text-align:center;">
+            $d_T \propto \sum_{t=1}^{N} \delta^S_t \, \nabla_\theta \log p_{\theta_T^{\mathrm{Base}}}(y_t \mid y_{&lt;t}, x)$
+          </p>
+          <p style="text-align:justify; color:rgb(31, 30, 30); margin-bottom: 0.8em;">
+            Tokens that RL promotes pull the target toward raising their probability, and tokens that RL suppresses pull it the
+            other way. The source says <i>what</i> behavior to change, and the target's own gradients say <i>which</i> of its
+            parameters implement it.
+          </p>
+          <p style="text-align:justify; color:rgb(31, 30, 30); margin-bottom: 0.8em;">
+            <b>(iii) Layer-wise magnitude calibration.</b> Each layer's direction is normalized and rescaled by the source's
+            relative update size and the target layer's weight norm, and a global coefficient $\alpha$ sets the transfer strength:
+          </p>
+          <p style="text-align:center;">
+            $\tau_T^{(\ell)} = \big\|\theta_T^{\mathrm{Base},(\ell)}\big\| \, \dfrac{\|\tau_S^{(\ell)}\|}{\|\theta_S^{\mathrm{Base},(\ell)}\|} \, \dfrac{d_T^{(\ell)}}{\|d_T^{(\ell)}\|}, \qquad \hat{\theta}_T^{\mathrm{RL}} = \theta_T^{\mathrm{Base}} + \alpha\,\tau_T$
+          </p>
+        </div>
+        <p style="text-align:justify; color:rgb(31, 30, 30);">
+          The whole procedure needs one batch of target-generated responses and a single gradient evaluation. It also extends
+          naturally to <b>multiple capabilities</b>: task vectors synthesized from different source experts are linearly combined,
+          $\theta_T^{\mathrm{multi}} = \theta_T^{\mathrm{Base}} + \sum_k \alpha_k \tau_T^{(k)}$, without further training.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Results: math -->
+  <section class="section" id="results" style="padding-top:1.5rem;">
+    <div class="container" style="max-width: 88%; margin: 0 auto;">
+      <h2 class="title is-3" style="text-align:center; margin-bottom: 2rem; font-size: 2.3em;">Main Results</h2>
+      <div class="content has-text-justified" style="max-width: 95%; font-size: 1.15em; margin: 0 auto 2rem auto; line-height: 1.5;">
+        <p style="text-align:justify; color:rgb(31, 30, 30);">
+          <b>(a) <span class="ours">TFRT</span> consistently outperforms parameter-space transfer.</b> On math reasoning,
+          <span class="ours">TFRT</span> outperforms both task-vector transport baselines on all four benchmarks at both target scales,
+          and on code generation it outperforms both baselines on all three benchmarks.
+          <b>(b) <span class="ours">TFRT</span> recovers most of the gains of direct RL.</b> In the 4B&rarr;8B setting,
+          <span class="ours">TFRT</span> recovers <b>91.1%</b> of the math gains of direct RL (Theseus 23.6%, BiCo 13.3%), and with the
+          1.7B target it recovers <b>64.6%</b> of the code gains.
+          <b>(c) <span class="ours">TFRT</span> enables multi-domain composition.</b> Composing math and code task vectors in the target
+          parameter space yields competitive performance on both domains without additional training.
+        </p>
+      </div>
+
+      <div style="overflow-x: auto;">
+        <table class="result-table">
+          <thead>
+            <tr>
+              <th rowspan="2" style="text-align:left;">Method</th>
+              <th colspan="2">AIME24</th><th colspan="2">AIME25</th><th colspan="2">HMMT25 (Feb.)</th><th colspan="2">HMMT25 (Nov.)</th><th colspan="2">Avg.</th>
+            </tr>
+            <tr>
+              <th>Acc.</th><th>RR.</th><th>Acc.</th><th>RR.</th><th>Acc.</th><th>RR.</th><th>Acc.</th><th>RR.</th><th>Acc.</th><th>RR.</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="setting-row"><td colspan="11">Qwen3-0.6B &rarr; Qwen3-1.7B</td></tr>
+            <tr><td>Qwen3-1.7B</td><td>12.0</td><td>-</td><td>12.6</td><td>-</td><td>6.1</td><td>-</td><td>4.0</td><td>-</td><td>8.7</td><td>-</td></tr>
+            <tr class="rule-below"><td>Qwen3-1.7B-RL</td><td>39.2</td><td>-</td><td>33.1</td><td>-</td><td>18.4</td><td>-</td><td>18.1</td><td>-</td><td>27.2</td><td>-</td></tr>
+            <tr class="ref-row"><td>OPD</td><td>37.5</td><td>93.8%</td><td>29.2</td><td>81.0%</td><td>15.8</td><td>78.9%</td><td>11.7</td><td>54.6%</td><td>23.6</td><td>80.3%</td></tr>
+            <tr><td>Theseus</td><td class="second">22.8</td><td class="second">39.7%</td><td class="second">20.9</td><td class="second">40.5%</td><td class="second">8.9</td><td class="second">22.8%</td><td>6.6</td><td>18.4%</td><td class="second">14.8</td><td class="second">33.1%</td></tr>
+            <tr><td>BiCo</td><td>20.7</td><td>32.0%</td><td>17.0</td><td>21.5%</td><td>7.4</td><td>10.6%</td><td class="second">11.3</td><td class="second">51.8%</td><td>14.1</td><td>29.3%</td></tr>
+            <tr class="ours-row"><td><span class="ours">TFRT</span></td><td class="best">36.7</td><td class="best">90.8%</td><td class="best">30.3</td><td class="best">86.3%</td><td class="best">17.8</td><td class="best">95.1%</td><td class="best">15.4</td><td class="best">80.9%</td><td class="best">25.1</td><td class="best">88.4%</td></tr>
+            <tr><td>+ multi-source</td><td>34.5</td><td>82.7%</td><td>30.2</td><td>85.9%</td><td>18.3</td><td>99.2%</td><td>15.2</td><td>79.4%</td><td>24.6</td><td>85.7%</td></tr>
+            <tr class="setting-row"><td colspan="11">Qwen3-4B &rarr; Qwen3-8B</td></tr>
+            <tr><td>Qwen3-8B</td><td>27.7</td><td>-</td><td>21.5</td><td>-</td><td>10.4</td><td>-</td><td>9.6</td><td>-</td><td>17.3</td><td>-</td></tr>
+            <tr class="rule-below"><td>Qwen3-8B-RL</td><td>64.2</td><td>-</td><td>50.0</td><td>-</td><td>31.7</td><td>-</td><td>40.8</td><td>-</td><td>46.7</td><td>-</td></tr>
+            <tr class="ref-row"><td>OPD</td><td>62.1</td><td>94.2%</td><td>54.8</td><td>116.8%</td><td>30.6</td><td>94.8%</td><td>38.3</td><td>92.0%</td><td>46.5</td><td>99.2%</td></tr>
+            <tr><td>Theseus</td><td class="second">39.5</td><td class="second">32.3%</td><td class="second">27.6</td><td class="second">21.4%</td><td class="second">13.0</td><td class="second">12.2%</td><td class="second">16.8</td><td class="second">23.1%</td><td class="second">24.2</td><td class="second">23.6%</td></tr>
+            <tr><td>BiCo</td><td>30.8</td><td>8.5%</td><td>26.0</td><td>15.8%</td><td>12.8</td><td>11.3%</td><td>15.2</td><td>17.9%</td><td>21.2</td><td>13.3%</td></tr>
+            <tr class="ours-row"><td><span class="ours">TFRT</span></td><td class="best">59.2</td><td class="best">86.3%</td><td class="best">48.7</td><td class="best">95.4%</td><td class="best">30.3</td><td class="best">93.4%</td><td class="best">38.0</td><td class="best">91.0%</td><td class="best">44.1</td><td class="best">91.1%</td></tr>
+            <tr><td>+ multi-source</td><td>54.9</td><td>74.5%</td><td>42.5</td><td>73.7%</td><td>26.8</td><td>77.0%</td><td>34.7</td><td>80.4%</td><td>39.7</td><td>76.3%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="figure-caption" style="text-align:center; margin-top: 0.8rem; font-style: normal;">
+        <b>Table 1.</b> Results on math reasoning (avg@32). Acc. denotes accuracy and RR. the recovery rate of the gains of direct RL.
+        Training-based OPD is shown in gray. The top two training-free single-source results are in <b>bold</b> and <u>underlined</u>.
+      </p>
+
+      <div style="overflow-x: auto; margin-top: 2.5rem;">
+        <table class="result-table">
+          <thead>
+            <tr>
+              <th rowspan="2" style="text-align:left;">Method</th>
+              <th colspan="2">HumanEval+</th><th colspan="2">MBPP+</th><th colspan="2">LiveCodeBench (v6)</th><th colspan="2">Avg.</th>
+            </tr>
+            <tr>
+              <th>Acc.</th><th>RR.</th><th>Acc.</th><th>RR.</th><th>Acc.</th><th>RR.</th><th>Acc.</th><th>RR.</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="setting-row"><td colspan="9">Qwen3-0.6B &rarr; Qwen3-1.7B</td></tr>
+            <tr><td>Qwen3-1.7B</td><td>61.4</td><td>-</td><td>53.7</td><td>-</td><td>11.4</td><td>-</td><td>42.2</td><td>-</td></tr>
+            <tr class="rule-below"><td>Qwen3-1.7B-RL</td><td>68.4</td><td>-</td><td>58.2</td><td>-</td><td>15.7</td><td>-</td><td>47.4</td><td>-</td></tr>
+            <tr class="ref-row"><td>OPD</td><td>63.9</td><td>35.7%</td><td>56.0</td><td>51.1%</td><td>15.7</td><td>100.0%</td><td>45.2</td><td>57.6%</td></tr>
+            <tr><td>Theseus</td><td>61.9</td><td>7.1%</td><td>54.4</td><td>15.6%</td><td class="second">13.0</td><td class="second">37.2%</td><td class="second">43.1</td><td class="second">17.7%</td></tr>
+            <tr><td>BiCo</td><td class="second">62.0</td><td class="second">8.6%</td><td class="second">55.4</td><td class="second">37.8%</td><td>11.9</td><td>11.6%</td><td class="second">43.1</td><td class="second">17.7%</td></tr>
+            <tr class="ours-row"><td><span class="ours">TFRT</span></td><td class="best">65.2</td><td class="best">54.3%</td><td class="best">56.2</td><td class="best">55.6%</td><td class="best">15.3</td><td class="best">90.7%</td><td class="best">45.6</td><td class="best">64.6%</td></tr>
+            <tr><td>+ multi-source</td><td>71.3</td><td>141.4%</td><td>55.0</td><td>28.9%</td><td>19.4</td><td>186.0%</td><td>48.6</td><td>121.5%</td></tr>
+            <tr class="setting-row"><td colspan="9">Qwen3-4B &rarr; Qwen3-8B</td></tr>
+            <tr><td>Qwen3-8B</td><td>80.8</td><td>-</td><td>67.7</td><td>-</td><td>21.7</td><td>-</td><td>56.7</td><td>-</td></tr>
+            <tr class="rule-below"><td>Qwen3-8B-RL</td><td>84.9</td><td>-</td><td>73.1</td><td>-</td><td>27.0</td><td>-</td><td>61.7</td><td>-</td></tr>
+            <tr class="ref-row"><td>OPD</td><td>83.1</td><td>56.1%</td><td>71.2</td><td>64.8%</td><td>22.0</td><td>5.7%</td><td>58.8</td><td>41.2%</td></tr>
+            <tr><td>Theseus</td><td>81.6</td><td>19.5%</td><td>68.0</td><td>5.6%</td><td>22.0</td><td>5.7%</td><td>57.2</td><td>9.5%</td></tr>
+            <tr><td>BiCo</td><td>81.9</td><td>26.8%</td><td>68.2</td><td>9.3%</td><td>22.4</td><td>13.2%</td><td>57.5</td><td>15.5%</td></tr>
+            <tr class="ours-row"><td><span class="ours">TFRT</span></td><td class="best">84.0</td><td class="best">78.0%</td><td class="best">70.4</td><td class="best">50.0%</td><td class="best">24.7</td><td class="best">56.6%</td><td class="best">59.7</td><td class="best">60.1%</td></tr>
+            <tr><td>+ multi-source</td><td>85.7</td><td>119.5%</td><td>68.8</td><td>20.4%</td><td>26.7</td><td>94.3%</td><td>60.4</td><td>74.3%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="figure-caption" style="text-align:center; margin-top: 0.8rem; font-style: normal;">
+        <b>Table 2.</b> Results on code generation. Acc. denotes accuracy and RR. the recovery rate. Training-based OPD is shown in gray.
+      </p>
+    </div>
+  </section>
+
+  <!-- Generality -->
+  <section class="section" id="generality" style="padding-top:1.5rem;">
+    <div class="container" style="max-width: 88%; margin: 0 auto;">
+      <h2 class="title is-3" style="text-align:center; margin-bottom: 2rem; font-size: 2.3em;">Cross-Family, MoE, and Out-of-Domain Transfer</h2>
+      <div class="content has-text-justified" style="max-width: 95%; font-size: 1.15em; margin: 0 auto 2rem auto; line-height: 1.5;">
+        <p style="text-align:justify; color:rgb(31, 30, 30);">
+          <b>Cross-family transfer.</b> With the same Qwen3-4B math expert as the source, <span class="ours">TFRT</span> transfers to
+          <b>OLMo-3-7B-Instruct</b>, which differs in training data, vocabulary, and depth, and raises its average math accuracy from
+          34.0 to <b>43.3</b>.
+          <b>Scaling up to MoE.</b> On <b>Qwen3-30B-A3B</b>, a mixture-of-experts model with 30B total and 3B activated parameters,
+          <span class="ours">TFRT</span> raises average math accuracy from 18.4 to <b>47.6</b> with the same source models and procedure.
+          <b>Out-of-domain generalization.</b> Trained only on math, <span class="ours">TFRT</span> improves GPQA-Diamond from 38.9 to
+          <b>58.8</b>, 7.9 points above the strongest transport baseline, while also improving instruction following on IFBench.
+        </p>
+      </div>
+
+      <div style="overflow-x: auto;">
+        <table class="result-table">
+          <thead>
+            <tr><th style="text-align:left;">Method</th><th>AIME24</th><th>AIME25</th><th>HMMT25 (Feb.)</th><th>HMMT25 (Nov.)</th><th>Avg.</th></tr>
+          </thead>
+          <tbody>
+            <tr class="setting-row"><td colspan="6">Qwen3-4B &rarr; OLMo-3-7B (cross-family)</td></tr>
+            <tr><td>Qwen3-4B-RL</td><td>62.0</td><td>57.9</td><td>34.8</td><td>40.4</td><td>48.8</td></tr>
+            <tr class="rule-below"><td>OLMo-3-7B</td><td>50.0</td><td>40.0</td><td>20.2</td><td>25.7</td><td>34.0</td></tr>
+            <tr class="ours-row"><td><span class="ours">TFRT</span></td><td class="best">58.9</td><td class="best">48.0</td><td class="best">30.4</td><td class="best">35.7</td><td class="best">43.3</td></tr>
+            <tr class="ours-row"><td><i>Improv.</i></td><td class="imp">+8.9</td><td class="imp">+8.0</td><td class="imp">+10.2</td><td class="imp">+10.0</td><td class="imp">+9.3</td></tr>
+            <tr class="setting-row"><td colspan="6">Qwen3-4B &rarr; Qwen3-30B-A3B (MoE)</td></tr>
+            <tr><td>Qwen3-4B-RL</td><td>62.0</td><td>57.9</td><td>34.8</td><td>40.4</td><td>48.8</td></tr>
+            <tr class="rule-below"><td>Qwen3-30B-A3B</td><td>28.7</td><td>21.6</td><td>11.0</td><td>12.1</td><td>18.4</td></tr>
+            <tr class="ours-row"><td><span class="ours">TFRT</span></td><td class="best">62.8</td><td class="best">52.5</td><td class="best">34.1</td><td class="best">41.0</td><td class="best">47.6</td></tr>
+            <tr class="ours-row"><td><i>Improv.</i></td><td class="imp">+34.1</td><td class="imp">+30.9</td><td class="imp">+23.1</td><td class="imp">+28.9</td><td class="imp">+29.3</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="figure-caption" style="text-align:center; margin-top: 0.8rem; font-style: normal;">
+        <b>Table 3.</b> Cross-family transfer to OLMo-3-7B and scale-up to the Qwen3-30B-A3B MoE model on math reasoning.
+        <i>Improv.</i> denotes the absolute gain over the target base model.
+      </p>
+
+      <div class="columns is-centered" style="margin-top: 1.5rem;">
+        <div class="column is-half">
+          <table class="result-table">
+            <thead>
+              <tr><th style="text-align:left;">Method</th><th>GPQA-Diamond</th><th>IFBench</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Qwen3-4B-RL</td><td>51.8</td><td>26.0</td></tr>
+              <tr class="rule-below"><td>Qwen3-8B</td><td>38.9</td><td>26.3</td></tr>
+              <tr><td>Theseus</td><td>50.4</td><td>26.2</td></tr>
+              <tr class="rule-below"><td>BiCo</td><td>50.9</td><td>26.5</td></tr>
+              <tr class="ours-row"><td><span class="ours">TFRT</span></td><td class="best">58.8</td><td class="best">27.0</td></tr>
+            </tbody>
+          </table>
+          <p class="figure-caption" style="text-align:center; margin-top: 0.6rem; font-style: normal;">
+            <b>Table 4.</b> Out-of-domain performance after transfer using only math data (Qwen3-4B &rarr; Qwen3-8B).
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Analysis -->
+  <section class="section" id="analysis" style="padding-top:1.5rem;">
+    <div class="container" style="max-width: 80%; margin: 0 auto;">
+      <h2 class="title is-3" style="text-align:center; margin-bottom: 2rem; font-size: 2.3em;">Analysis</h2>
+      <div class="content has-text-justified" style="max-width: 95%; font-size: 1.15em; margin: 0 auto; line-height: 1.5;">
+        <p class="finding" style="margin-top:0;">
+          <b>1. Scaling coefficient $\alpha$.</b> A small $\alpha$ keeps the model close to its pre-RL initialization, and an
+          overly large $\alpha$ moves it away from the region of effective RL-trained policies. A moderate $\alpha$ (around 0.2)
+          balances effective capability transfer with the reliability of the locally estimated update direction.
+        </p>
+        <div class="columns is-centered has-text-centered">
+          <div class="column">
+            <figure class="table-figure">
+              <img class="figure-image" src="website/img/alpha.png" alt="Impact of alpha."
+                   style="max-width: 100%; text-align:center; margin-bottom:0.5rem;"/>
+              <figcaption class="figure-caption" style="font-style: normal;">
+                <b>Figure 4.</b> Math accuracy for different scaling coefficients $\alpha$ (Qwen3-4B &rarr; Qwen3-8B). Direct RL is
+                shown as the gray line.
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <p class="finding">
+          <b>2. A small anchor dataset suffices.</b> Average math accuracy rises from 40.3% to 44.9% as the anchor set grows from
+          4 to 16 prompts and then stays between 44.4% and 45.4% up to 256 prompts. Just <b>16 prompts</b> come within 0.5 points
+          of 256 prompts, using 16&times; fewer prompts.
+        </p>
+        <div class="columns is-centered has-text-centered">
+          <div class="column">
+            <figure class="table-figure">
+              <img class="figure-image" src="website/img/data_size.png" alt="Impact of anchor dataset size."
+                   style="max-width: 100%; text-align:center; margin-bottom:0.5rem;"/>
+              <figcaption class="figure-caption" style="font-style: normal;">
+                <b>Figure 5.</b> Math accuracy for different anchor dataset sizes. Direct RL is shown as the gray line.
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <p class="finding">
+          <b>3. Closer to the real RL task vector, higher accuracy.</b> We measure the cosine similarity between each method's
+          synthesized task vector and the task vector of direct RL on the target. <span class="ours">TFRT</span> aligns most closely
+          with the real RL update (0.118, versus 0.057 for Theseus and 0.047 for BiCo) and also achieves the highest accuracy,
+          revealing a positive association between task vector alignment and reasoning performance.
+        </p>
+        <div class="columns is-centered has-text-centered">
+          <div class="column is-5">
+            <figure class="table-figure">
+              <img class="figure-image" src="website/img/cosine_radar.png" alt="Cosine similarity and accuracy of transfer methods."
+                   style="max-width: 100%; text-align:center; margin-bottom:0.5rem;"/>
+              <figcaption class="figure-caption" style="font-style: normal;">
+                <b>Figure 6.</b> Cosine similarity to the direct-RL task vector and average math accuracy for different transfer
+                methods.
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <p class="finding">
+          <b>4. Reasoning behavior matches direct RL.</b> We label every token of 200 math reasoning traces with one of eight
+          problem-solving episodes. The model synthesized by <span class="ours">TFRT</span> closely matches the episode distribution
+          of the directly RL-trained target, with an average absolute difference of only <b>1.1 percentage points</b>, showing that
+          it recovers the reasoning pattern that RL instills without training the target.
+        </p>
+        <div style="overflow-x: auto;">
+          <table class="result-table">
+            <thead>
+              <tr><th style="text-align:left;">Model</th><th>Read</th><th>Analyze</th><th>Plan</th><th>Implement</th><th>Explore</th><th>Verify</th><th>Monitor</th><th>Answer</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Qwen3-8B-RL</td><td>2.8</td><td>27.0</td><td>5.6</td><td>41.0</td><td>8.5</td><td>13.8</td><td>0.6</td><td>0.7</td></tr>
+              <tr class="ours-row rule-below"><td><span class="ours">TFRT</span></td><td>2.6</td><td>28.9</td><td>6.1</td><td>37.6</td><td>10.4</td><td>13.2</td><td>0.5</td><td>0.7</td></tr>
+              <tr><td><i>Absolute Diff.</i></td><td>0.2</td><td>1.9</td><td>0.5</td><td>3.4</td><td>1.9</td><td>0.6</td><td>0.1</td><td>0.0</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="figure-caption" style="text-align:center; margin-top: 0.6rem; font-style: normal;">
+          <b>Table 5.</b> Distribution of token usage across eight reasoning episode types (%).
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Conclusion -->
+  <section class="section" id="conclusion" style="padding-top:1.5rem;">
+    <div class="container" style="max-width: 80%; margin: 0 auto;">
+      <h2 class="title is-3" style="text-align:center; margin-bottom: 2rem; font-size: 2.3em;">Conclusion</h2>
+      <div class="content has-text-justified" style="max-width: 95%; font-size: 1.2em; margin: 0 auto; line-height: 1.55;">
+        <p style="text-align:justify; color:rgb(31, 30, 30);">
+          <span class="ours">TFRT</span> transfers an RL-trained capability to an independently pre-trained target model of a different
+          size without any training, by carrying the capability across the model boundary as a behavior shift and writing it into
+          the target's weights with a single gradient evaluation. We hope <span class="ours">TFRT</span> will inspire future research
+          toward reusing post-training across model families instead of repeating it for every model.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- BibTeX -->
+  <section class="section" id="BibTeX" style="padding-top:1.5rem;">
+    <div class="container is-max-desktop content" style="max-width: 80%; margin: 0 auto;">
+      <h2 class="title is-3" style="text-align:center; font-size: 2.3em;">BibTeX</h2>
+      <pre style="font-size: 1.0em;">
+@article{yu2026tfrt,
+  title={Training-Free Reinforcement Learning Transfer Across LLMs},
+  author={Yu, Fangxu and Lin, Zinan and Liu, Xiaodong and Xu, Weijia and Xu, Michael and Ouyang, Siru and Zhou, Tianyi and Gao, Jianfeng},
+  journal={arXiv preprint},
+  year={2026}
+}
+      </pre>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="columns is-centered">
+      <div class="column is-9">
+        <div class="content">
+          <p style="font-size: 1.15em; text-align:center;">
+            This website is adapted from
+            <a href="https://nerfies.github.io/" style="text-decoration: none;">Nerfies</a>, licensed under a
+            <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/" style="text-decoration: none;">
+              Creative Commons Attribution-ShareAlike 4.0 International License</a>.
+          </p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>
