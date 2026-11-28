@@ -201,20 +201,12 @@
   <section class="section" id="method" style="padding-top:1.5rem;">
     <div class="container" style="max-width: 80%; margin: 0 auto;">
       <h2 class="title is-3" style="text-align:center; margin-bottom: 2rem; font-size: 2.3em;">Method</h2>
-      <div class="columns is-vcentered">
-        <div class="column is-8">
-          <div class="content has-text-justified" style="font-size: 1.2em; line-height: 1.55;">
-            <p style="text-align:justify; color:rgb(31, 30, 30);">
+      <div class="content has-text-justified" style="max-width: 95%; font-size: 1.2em; margin: 0 auto; line-height: 1.55;">
+        <p style="text-align:justify; color:rgb(31, 30, 30);">
               Given a source pair $(\theta_S^{\mathrm{Base}}, \theta_S^{\mathrm{RL}})$ and a target base model $\theta_T^{\mathrm{Base}}$
               of a different scale, <span class="ours">TFRT</span> synthesizes a target task vector $\tau_T$ such that
               $\theta_T^{\mathrm{Base}} + \tau_T$ emulates running the same RL recipe on the target.
             </p>
-          </div>
-        </div>
-        <div class="column is-4 has-text-centered">
-          <img class="figure-image" src="website/img/concept.png" alt="RL trajectory versus a synthesized task vector." style="max-width: 100%;"/>
-          <p class="figure-caption" style="font-style: normal;"><b>Figure 3.</b> A synthesized task vector approximates the expensive RL trajectory.</p>
-        </div>
       </div>
       <div class="content has-text-justified" style="max-width: 95%; font-size: 1.2em; margin: 0 auto; line-height: 1.55;">
         <div style="margin-left: 1em;">
@@ -423,7 +415,7 @@
               <img class="figure-image" src="website/img/alpha.png" alt="Impact of alpha."
                    style="max-width: 100%; text-align:center; margin-bottom:0.5rem;"/>
               <figcaption class="figure-caption" style="font-style: normal;">
-                <b>Figure 4.</b> Math accuracy for different scaling coefficients $\alpha$ (Qwen3-4B &rarr; Qwen3-8B). Direct RL is
+                <b>Figure 3.</b> Math accuracy for different scaling coefficients $\alpha$ (Qwen3-4B &rarr; Qwen3-8B). Direct RL is
                 shown as the gray line.
               </figcaption>
             </figure>
@@ -441,7 +433,7 @@
               <img class="figure-image" src="website/img/data_size.png" alt="Impact of anchor dataset size."
                    style="max-width: 100%; text-align:center; margin-bottom:0.5rem;"/>
               <figcaption class="figure-caption" style="font-style: normal;">
-                <b>Figure 5.</b> Math accuracy for different anchor dataset sizes. Direct RL is shown as the gray line.
+                <b>Figure 4.</b> Math accuracy for different anchor dataset sizes. Direct RL is shown as the gray line.
               </figcaption>
             </figure>
           </div>
@@ -459,7 +451,7 @@
               <img class="figure-image" src="website/img/cosine_radar.png" alt="Cosine similarity and accuracy of transfer methods."
                    style="max-width: 100%; text-align:center; margin-bottom:0.5rem;"/>
               <figcaption class="figure-caption" style="font-style: normal;">
-                <b>Figure 6.</b> Cosine similarity to the direct-RL task vector and average math accuracy for different transfer
+                <b>Figure 5.</b> Cosine similarity to the direct-RL task vector and average math accuracy for different transfer
                 methods.
               </figcaption>
             </figure>
