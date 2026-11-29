@@ -140,11 +140,9 @@
           average math accuracy from 17.3 to 45.3, <b>recovering 90.2% of the gains of direct RL</b>, compared with 22.3% for
           Theseus and 12.6% for BiCo.
           <b>(ii) Composable, cross-family, and scalable.</b> Task vectors synthesized from math and code experts compose in the
-          target parameter space, and the same procedure transfers to <b>OLMo-3-7B</b> (+9.3 points), to the
-          <b>Qwen3-30B-A3B MoE</b> model (+29.3 points), across model depths, and even in the <b>strong-to-weak</b> direction
-          (Qwen3-8B&rarr;4B, 89.7% recovery).
-          <b>(iii) Data and compute efficient.</b> An anchor set of only <b>16 prompts</b> reaches accuracy within 0.5 points of
-          256 prompts, and the transfer itself takes <b>0.1 A100 GPU-hours</b>, compared with 53.1 for on-policy distillation.
+          target parameter space, and the same procedure transfers to <b>OLMo-3-7B</b> (+9.3 points) and to the
+          <b>Qwen3-30B-A3B MoE</b> model (+29.3 points).
+          <b>(iii) Data efficient.</b> An anchor set of only <b>16 prompts</b> reaches accuracy within 0.5 points of 256 prompts.
         </p>
       </div>
 
@@ -426,7 +424,7 @@
 
         <p class="finding">
           <b>2. A small anchor dataset suffices.</b> Average math accuracy rises from 40.3% to 44.9% as the anchor set grows from
-          4 to 16 prompts and then stays between 44.4% and 45.4% up to 256 prompts. Just <b>16 prompts</b> come within 0.5 points
+          4 to 16 prompts and then stays between 44.8% and 45.4% up to 256 prompts. Just <b>16 prompts</b> come within 0.5 points
           of 256 prompts, using 16&times; fewer prompts.
         </p>
         <div class="columns is-centered has-text-centered">
@@ -481,95 +479,6 @@
         <p class="figure-caption" style="text-align:center; margin-top: 0.6rem; font-style: normal;">
           <b>Table 5.</b> Distribution of token usage across eight reasoning episode types (%).
         </p>
-      </div>
-    </div>
-  </section>
-
-  <!-- Additional results -->
-  <section class="section" id="additional" style="padding-top:1.5rem;">
-    <div class="container" style="max-width: 88%; margin: 0 auto;">
-      <h2 class="title is-3" style="text-align:center; margin-bottom: 2rem; font-size: 2.3em;">Additional Results</h2>
-      <div class="content has-text-justified" style="max-width: 95%; font-size: 1.15em; margin: 0 auto 2rem auto; line-height: 1.5;">
-        <p style="text-align:justify; color:rgb(31, 30, 30);">
-          <b>Strong-to-weak transfer.</b> <span class="ours">TFRT</span> also works in the reverse direction: transferring the math
-          capability of Qwen3-8B-RL to Qwen3-4B raises average accuracy from 14.9 to <b>43.0</b>, recovering <b>89.7%</b> of the
-          gains of direct RL.
-          <b>Different depths.</b> Transferring from Qwen3-1.7B to Qwen3-8B, which have different numbers of layers, raises average
-          accuracy from 17.3 to <b>42.8</b> and recovers <b>82.0%</b> of the direct-RL gains.
-        </p>
-      </div>
-
-      <div style="overflow-x: auto;">
-        <table class="result-table">
-          <thead>
-            <tr>
-              <th rowspan="2" style="text-align:left;">Method</th>
-              <th colspan="2">AIME24</th><th colspan="2">AIME25</th><th colspan="2">HMMT25 (Feb.)</th><th colspan="2">HMMT25 (Nov.)</th><th colspan="2">Avg.</th>
-            </tr>
-            <tr>
-              <th>Acc.</th><th>RR.</th><th>Acc.</th><th>RR.</th><th>Acc.</th><th>RR.</th><th>Acc.</th><th>RR.</th><th>Acc.</th><th>RR.</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="setting-row"><td colspan="11">Qwen3-8B &rarr; Qwen3-4B (strong-to-weak)</td></tr>
-            <tr><td>Qwen3-4B</td><td>21.6</td><td>-</td><td>19.9</td><td>-</td><td>10.0</td><td>-</td><td>8.2</td><td>-</td><td>14.9</td><td>-</td></tr>
-            <tr class="rule-below"><td>Qwen3-4B-RL</td><td>59.8</td><td>-</td><td>54.2</td><td>-</td><td>32.8</td><td>-</td><td>38.2</td><td>-</td><td>46.3</td><td>-</td></tr>
-            <tr class="ours-row"><td><span class="ours">TFRT</span></td><td>57.6</td><td>94.2%</td><td>48.9</td><td>84.5%</td><td>30.0</td><td>87.7%</td><td>35.6</td><td>91.3%</td><td>43.0</td><td>89.7%</td></tr>
-            <tr class="setting-row"><td colspan="11">Qwen3-1.7B &rarr; Qwen3-8B (different depths)</td></tr>
-            <tr><td>Qwen3-8B</td><td>27.7</td><td>-</td><td>21.5</td><td>-</td><td>10.4</td><td>-</td><td>9.6</td><td>-</td><td>17.3</td><td>-</td></tr>
-            <tr class="rule-below"><td>Qwen3-8B-RL</td><td>66.0</td><td>-</td><td>54.9</td><td>-</td><td>31.7</td><td>-</td><td>40.8</td><td>-</td><td>48.4</td><td>-</td></tr>
-            <tr class="ours-row"><td><span class="ours">TFRT</span></td><td>60.7</td><td>86.2%</td><td>46.1</td><td>73.7%</td><td>27.7</td><td>81.2%</td><td>36.6</td><td>86.5%</td><td>42.8</td><td>82.0%</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="figure-caption" style="text-align:center; margin-top: 0.8rem; font-style: normal;">
-        <b>Table 6.</b> Strong-to-weak transfer and transfer across different model depths on math reasoning. Acc. denotes accuracy
-        and RR. the recovery rate.
-      </p>
-
-      <div class="content has-text-justified" style="max-width: 95%; font-size: 1.15em; margin: 2.5rem auto 1.5rem auto; line-height: 1.5;">
-        <p style="text-align:justify; color:rgb(31, 30, 30);">
-          <b>Computational cost.</b> Given existing source RL checkpoints, <span class="ours">TFRT</span> needs only <b>0.1 A100
-          GPU-hours</b> for the transfer, compared with 53.1 for OPD, about <b>1/531 of the transfer compute</b>. Counting source
-          RL training as well, it reduces end-to-end cost by 29.0% relative to direct RL and 3.9% relative to OPD.
-          <b>RL behavior shift recovery.</b> On 128 DeepSeek-R1 reasoning traces from OpenR1-Math-220K, the token-level behavior
-          shifts produced by <span class="ours">TFRT</span> correlate best with those of direct RL (Spearman <b>0.759</b>) and have
-          the lowest error (MSE <b>0.090</b>), ahead of both transport baselines and the training-based OPD reference.
-        </p>
-      </div>
-
-      <div class="columns is-centered">
-        <div class="column is-half">
-          <table class="result-table">
-            <thead>
-              <tr><th style="text-align:left;">Method</th><th>RL Training</th><th>Transfer</th><th>Total</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>Direct RL</td><td>1816.4</td><td>-</td><td>1816.4</td></tr>
-              <tr><td>OPD</td><td>1288.8</td><td>53.1</td><td>1341.9</td></tr>
-              <tr class="ours-row"><td><span class="ours">TFRT</span></td><td>1288.8</td><td class="best">0.1</td><td class="best">1288.9</td></tr>
-            </tbody>
-          </table>
-          <p class="figure-caption" style="text-align:center; margin-top: 0.6rem; font-style: normal;">
-            <b>Table 7.</b> Computational cost in A100 GPU-hours, including RL training and transfer. All methods target Qwen3-8B.
-          </p>
-        </div>
-        <div class="column is-5">
-          <table class="result-table">
-            <thead>
-              <tr><th style="text-align:left;">Method</th><th>Spearman &uarr;</th><th>MSE &darr;</th></tr>
-            </thead>
-            <tbody>
-              <tr class="ref-row rule-below"><td>OPD</td><td>0.527</td><td>0.185</td></tr>
-              <tr><td>Theseus</td><td>0.485</td><td>0.170</td></tr>
-              <tr><td>BiCo</td><td>0.499</td><td>0.195</td></tr>
-              <tr class="ours-row"><td><span class="ours">TFRT</span></td><td class="best">0.759</td><td class="best">0.090</td></tr>
-            </tbody>
-          </table>
-          <p class="figure-caption" style="text-align:center; margin-top: 0.6rem; font-style: normal;">
-            <b>Table 8.</b> RL behavior shift recovery for Qwen3-4B &rarr; Qwen3-8B on math. OPD is shown in gray.
-          </p>
-        </div>
       </div>
     </div>
   </section>
